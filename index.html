@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuiz Interaktif - Ukuran dan Bahan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fefce8; /* yellow-50 */
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23fde047' fill-opacity='0.4'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+        .quiz-option {
+            transition: all 0.2s ease-in-out;
+        }
+        .quiz-option:hover:not(:disabled) {
+            transform: scale(1.02);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+        .correct {
+            background-color: #dcfce7 !important; /* green-100 */
+            border-color: #22c55e !important; /* green-500 */
+            color: #15803d; /* green-700 */
+        }
+        .incorrect {
+            background-color: #fee2e2 !important; /* red-100 */
+            border-color: #ef4444 !important; /* red-500 */
+            color: #b91c1c; /* red-700 */
+        }
+        .notification-modal {
+            animation: fadeIn 0.3s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        #explanation-container {
+            animation: fadeIn 0.5s;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div id="quiz-container" class="w-full max-w-2xl mx-auto bg-white/80 backdrop-blur-xl rounded-2xl shadow-lg p-8">
+        
+        <!-- Skrin Mula -->
+        <div id="start-screen">
+            <h1 class="text-4xl font-bold text-center text-amber-600">Kuiz: Ukuran dan Bahan</h1>
+            <p class="text-center text-gray-600 mt-4 text-lg">Uji pemahaman anda tentang unit ukuran dan jenis bahan.</p>
+            <div class="mt-8 w-full max-w-sm mx-auto">
+                <input type="text" id="player-name" placeholder="Sila masukkan nama anda" class="w-full p-3 border-2 border-gray-300 rounded-lg text-lg text-center mb-4">
+                <button onclick="startQuiz()" class="w-full bg-amber-500 text-white font-bold py-3 px-8 rounded-lg text-xl hover:bg-amber-600 transition-colors">Mula Kuiz</button>
+            </div>
+        </div>
+
+        <!-- Skrin Kuiz -->
+        <div id="quiz-screen" class="hidden">
+            <div class="flex justify-between items-center mb-4">
+                <div id="question-counter" class="text-gray-500 font-semibold"></div>
+                <div id="score-counter" class="text-amber-600 font-bold text-lg">Markah: 0</div>
+            </div>
+            <div id="question-container" class="mb-6">
+                <p id="question-text" class="text-2xl font-semibold text-gray-800"></p>
+                <div id="question-emoji" class="text-8xl text-center my-6"></div>
+            </div>
+            <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Pilihan jawapan akan dimasukkan di sini -->
+            </div>
+            <!-- Ruang Penerangan -->
+            <div id="explanation-container" class="hidden mt-6 p-4 bg-gray-50 rounded-lg">
+                <p id="explanation-text-ms" class="font-semibold text-gray-800"></p>
+                <p id="explanation-text-en" class="text-sm text-gray-600 italic mt-1"></p>
+            </div>
+            <div class="mt-8 text-right">
+                <button id="next-button" onclick="nextQuestion()" class="bg-gray-400 text-white font-bold py-2 px-6 rounded-lg hidden">Seterusnya</button>
+            </div>
+        </div>
+
+        <!-- Skrin Keputusan -->
+        <div id="result-screen" class="hidden text-center">
+            <h2 class="text-3xl font-bold text-gray-800">Keputusan Kuiz</h2>
+            <p id="result-text" class="text-5xl font-bold text-amber-600 my-6"></p>
+            <p id="result-feedback" class="text-xl text-gray-600"></p>
+            <div class="mt-8">
+                <button onclick="restartQuiz()" class="bg-amber-500 text-white font-bold py-3 px-8 rounded-lg text-xl hover:bg-amber-600 transition-colors">Cuba Lagi</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Notifikasi Jawapan Salah -->
+    <div id="notification-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div class="notification-modal bg-white p-8 rounded-lg shadow-xl text-center w-full max-w-sm">
+            <p id="notification-message" class="text-3xl font-bold text-red-500"></p>
+            <p class="text-lg text-gray-600 mt-2">Sila baca penerangan di bawah untuk memahami jawapan yang betul.</p>
+            <button onclick="closeNotification()" class="mt-6 bg-red-500 text-white font-bold py-2 px-8 rounded-lg hover:bg-red-600">Faham</button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            { question: "Unit ukuran untuk menimbang berat buah-buahan ialah...", emoji: "⚖️", options: ["Meter", "Liter", "Kilogram", "Saat"], answer: "Kilogram", explanation_ms: "'Kilogram' (kg) digunakan untuk mengukur jisim atau berat.", explanation_en: "'Kilogram' (kg) is used to measure mass or weight." },
+            { question: "Bahan apakah yang digunakan untuk membuat kerusi ini?", emoji: "🪑", options: ["Plastik", "Kaca", "Logam", "Kayu"], answer: "Kayu", explanation_ms: "Kerusi secara tradisinya dibuat daripada 'kayu'.", explanation_en: "Chairs are traditionally made from 'wood'." },
+            { question: "Untuk mengukur panjang sebatang pensel, kita guna...", emoji: "📏", options: ["Sentimeter", "Kilometer", "Mililiter", "Gram"], answer: "Sentimeter", explanation_ms: "'Sentimeter' (cm) ialah unit yang sesuai untuk objek kecil.", explanation_en: "'Centimeter' (cm) is a suitable unit for small objects." },
+            { question: "Botol ini diperbuat daripada...", emoji: "🍾", options: ["Kain", "Kaca", "Getah", "Kertas"], answer: "Kaca", explanation_ms: "Botol minuman selalunya diperbuat daripada 'kaca' atau plastik.", explanation_en: "Drink bottles are often made of 'glass' or plastic." },
+            { question: "Apakah unit untuk menyukat isipadu air?", emoji: "💧", options: ["Gram", "Meter", "Liter", "Darjah"], answer: "Liter", explanation_ms: "'Liter' (l) atau 'mililiter' (ml) digunakan untuk isipadu cecair.", explanation_en: "'Liter' (l) or 'milliliter' (ml) is used for the volume of liquids." },
+            { question: "Baju ini diperbuat daripada...", emoji: "👕", options: ["Logam", "Kayu", "Kain", "Plastik"], answer: "Kain", explanation_ms: "Pakaian seperti baju diperbuat daripada pelbagai jenis 'kain'.", explanation_en: "Clothing like shirts are made from various types of 'fabric'." },
+            { question: "Jarak antara dua bandar diukur dalam...", emoji: "🚗", options: ["Milimeter", "Sentimeter", "Meter", "Kilometer"], answer: "Kilometer", explanation_ms: "'Kilometer' (km) digunakan untuk mengukur jarak yang jauh.", explanation_en: "'Kilometer' (km) is used to measure long distances." },
+            { question: "Tayar kenderaan diperbuat daripada...", emoji: "🚲", options: ["Getah", "Kaca", "Kertas", "Logam"], answer: "Getah", explanation_ms: "'Getah' ialah bahan yang anjal dan sesuai untuk tayar.", explanation_en: "'Rubber' is a flexible material suitable for tires." },
+            { question: "Sudu dan garpu selalunya diperbuat daripada...", emoji: "🍴", options: ["Kayu", "Plastik", "Logam", "Kain"], answer: "Logam", explanation_ms: "'Logam' seperti keluli tahan karat digunakan untuk membuat kutleri.", explanation_en: "'Metal' such as stainless steel is used to make cutlery." },
+            { question: "Alat ini mengukur...", emoji: "🌡️", options: ["Masa", "Suhu", "Berat", "Panjang"], answer: "Suhu", explanation_ms: "Termometer digunakan untuk mengukur 'suhu' dalam darjah Celsius.", explanation_en: "A thermometer is used to measure 'temperature' in degrees Celsius." },
+            { question: "Buku diperbuat daripada...", emoji: "📖", options: ["Kertas", "Plastik", "Kaca", "Getah"], answer: "Kertas", explanation_ms: "Helaian dalam buku diperbuat daripada 'kertas'.", explanation_en: "The sheets in a book are made of 'paper'." },
+            { question: "Masa diukur menggunakan unit...", emoji: "⏱️", options: ["Gram", "Meter", "Saat", "Liter"], answer: "Saat", explanation_ms: "'Saat', minit, dan jam adalah unit untuk mengukur masa.", explanation_en: "'Seconds', minutes, and hours are units for measuring time." },
+            { question: "Bahan manakah yang bersifat lutsinar?", emoji: "💎", options: ["Kayu", "Logam", "Kaca", "Getah"], answer: "Kaca", explanation_ms: "'Kaca' membenarkan cahaya melaluinya, jadi ia lutsinar.", explanation_en: "'Glass' allows light to pass through, so it is transparent." },
+            { question: "1000 gram bersamaan dengan...", emoji: "⚖️", options: ["1 meter", "1 liter", "1 kilogram", "1 kilometer"], answer: "1 kilogram", explanation_ms: "Terdapat 1000 gram dalam 1 kilogram.", explanation_en: "There are 1000 grams in 1 kilogram." },
+            { question: "Bekas makanan ini biasanya diperbuat daripada...", emoji: "🥡", options: ["Kaca", "Logam", "Plastik", "Kayu"], answer: "Plastik", explanation_ms: "Bekas makanan pakai buang selalunya diperbuat daripada 'plastik'.", explanation_en: "Disposable food containers are often made of 'plastic'." },
+            { question: "100 sentimeter bersamaan dengan...", emoji: "📏", options: ["1 kilometer", "1 meter", "1 milimeter", "1 inci"], answer: "1 meter", explanation_ms: "Terdapat 100 sentimeter dalam 1 meter.", explanation_en: "There are 100 centimeters in 1 meter." },
+            { question: "Bahan manakah yang paling keras?", emoji: "🔩", options: ["Kain", "Kertas", "Getah", "Logam"], answer: "Logam", explanation_ms: "'Logam' secara amnya lebih keras berbanding bahan lain dalam pilihan.", explanation_en: "'Metal' is generally harder than the other materials in the options." },
+            { question: "1000 mililiter bersamaan dengan...", emoji: "💧", options: ["1 liter", "1 gelen", "1 cawan", "1 kilogram"], answer: "1 liter", explanation_ms: "Terdapat 1000 mililiter dalam 1 liter.", explanation_en: "There are 1000 milliliters in 1 liter." },
+            { question: "Bahan manakah yang menyerap air?", emoji: "🧽", options: ["Plastik", "Logam", "Kain", "Kaca"], answer: "Kain", explanation_ms: "'Kain' seperti kapas boleh menyerap air.", explanation_en: "'Fabric' like cotton can absorb water." },
+            { question: "Alat apakah yang digunakan untuk mengukur berat?", emoji: "⚖️", options: ["Pembaris", "Jam", "Termometer", "Alat penimbang"], answer: "Alat penimbang", explanation_ms: "'Alat penimbang' digunakan untuk menimbang jisim atau berat sesuatu objek.", explanation_en: "A 'weighing scale' is used to weigh the mass or weight of an object." }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let playerName = '';
+
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const notificationModal = document.getElementById('notification-modal');
+        const notificationMessage = document.getElementById('notification-message');
+
+        const questionCounter = document.getElementById('question-counter');
+        const scoreCounter = document.getElementById('score-counter');
+        const questionText = document.getElementById('question-text');
+        const questionEmoji = document.getElementById('question-emoji');
+        const optionsContainer = document.getElementById('options-container');
+        const nextButton = document.getElementById('next-button');
+        
+        const explanationContainer = document.getElementById('explanation-container');
+        const explanationTextMs = document.getElementById('explanation-text-ms');
+        const explanationTextEn = document.getElementById('explanation-text-en');
+
+        const resultText = document.getElementById('result-text');
+        const resultFeedback = document.getElementById('result-feedback');
+
+        function startQuiz() {
+            playerName = document.getElementById('player-name').value.trim();
+            if (!playerName) {
+                alert("Sila masukkan nama anda untuk memulakan kuiz.");
+                return;
+            }
+
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            currentQuestionIndex = 0;
+            score = 0;
+            showQuestion();
+        }
+
+        function showQuestion() {
+            nextButton.classList.add('hidden');
+            explanationContainer.classList.add('hidden');
+            const currentQuestion = quizData[currentQuestionIndex];
+            
+            questionCounter.textContent = `Soalan ${currentQuestionIndex + 1} / ${quizData.length}`;
+            scoreCounter.textContent = `Markah: ${score}`;
+            questionText.textContent = currentQuestion.question;
+            questionEmoji.textContent = currentQuestion.emoji;
+            
+            optionsContainer.innerHTML = '';
+            currentQuestion.options.forEach(option => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.className = 'quiz-option bg-white border-2 border-gray-200 text-gray-700 font-semibold p-4 rounded-lg text-lg hover:bg-gray-100 text-left';
+                button.onclick = () => selectAnswer(button, option);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function selectAnswer(button, selectedOption) {
+            const currentQuestion = quizData[currentQuestionIndex];
+            const isCorrect = selectedOption === currentQuestion.answer;
+
+            if (isCorrect) {
+                score++;
+                button.classList.add('correct');
+            } else {
+                button.classList.add('incorrect');
+                showNotification();
+            }
+            
+            Array.from(optionsContainer.children).forEach(btn => {
+                if (btn.textContent === currentQuestion.answer) {
+                    btn.classList.add('correct');
+                }
+                btn.disabled = true;
+            });
+            
+            // Tunjuk penerangan
+            explanationTextMs.textContent = currentQuestion.explanation_ms;
+            explanationTextEn.textContent = currentQuestion.explanation_en;
+            explanationContainer.classList.remove('hidden');
+
+            scoreCounter.textContent = `Markah: ${score}`;
+            nextButton.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) {
+                showQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            
+            resultText.textContent = `${score} / ${quizData.length}`;
+            
+            let feedback = '';
+            const percentage = (score / quizData.length) * 100;
+            if (percentage === 100) {
+                feedback = `Cemerlang, ${playerName}! Anda tahu semuanya!`;
+            } else if (percentage >= 60) {
+                feedback = `Bagus, ${playerName}! Teruskan usaha.`;
+            } else {
+                feedback = `Jangan putus asa, ${playerName}. Cuba lagi!`;
+            }
+            resultFeedback.textContent = feedback;
+        }
+
+        function restartQuiz() {
+            document.getElementById('player-name').value = '';
+            resultScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+        }
+
+        function showNotification() {
+            notificationMessage.textContent = `Ooops, salah ${playerName}!`;
+            notificationModal.classList.remove('hidden');
+        }
+
+        function closeNotification() {
+            notificationModal.classList.add('hidden');
+        }
+
+    </script>
+</body>
+</html>
+
